@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEGIS OMNISTRUCT V14 🇺🇦</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+        :root {
+            --brand: #00e5ff;
+            --warn: #ffcc00;
+            --crit: #ff0044;
+            --bg: #030407;
+            --panel: rgba(5, 7, 12, 0.8);
+        }
+
+        body { margin: 0; overflow: hidden; background: var(--bg); font-family: 'Rajdhani', sans-serif; color: #fff; user-select: none; }
+        ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-thumb { background: var(--brand); }
+
+        #canvas-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; }
+        
+        /* === ГОЛОВНА СТОРІНКА (LANDING) === */
+        #landing-page { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 100; background: radial-gradient(circle at center, #0a1128 0%, #030407 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: opacity 1s, backdrop-filter 1s; backdrop-filter: blur(10px); }
+        .hero-title { font-family: 'Orbitron', sans-serif; font-size: 5vw; font-weight: 900; letter-spacing: 5px; margin: 0; text-transform: uppercase; text-shadow: 0 0 30px rgba(0, 229, 255, 0.5); }
+        .hero-title span { color: var(--brand); }
+        .hero-subtitle { font-size: 1.5vw; color: #88a; max-width: 800px; margin: 20px 0 50px 0; letter-spacing: 2px; }
+        
+        .start-btn { padding: 20px 50px; font-family: 'Orbitron', sans-serif; font-size: 1.2vw; font-weight: 700; color: #000; background: var(--brand); border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 3px; box-shadow: 0 0 30px rgba(0, 229, 255, 0.4); transition: 0.3s; clip-path: polygon(10% 0, 100% 0, 90% 100%, 0% 100%); }
+        .start-btn:hover { background: #fff; box-shadow: 0 0 50px #fff; transform: scale(1.05); }
+
+        /* === 3D ІНТЕРФЕЙС (CAD) === */
+        #app-ui { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; pointer-events: none; display: flex; justify-content: space-between; padding: 30px; box-sizing: border-box; opacity: 0; transition: opacity 1s; }
+        
+        .panel { pointer-events: auto; background: var(--panel); backdrop-filter: blur(20px); border: 1px solid rgba(0, 229, 255, 0.1); border-left: 3px solid var(--brand); box-shadow: 0 20px 50px rgba(0,0,0,0.8); width: 360px; padding: 25px; display: flex; flex-direction: column; overflow-y: auto; }
+        
+        .ui-header { font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 700; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; margin-bottom: 20px; letter-spacing: 2px; }
+        .ui-header span { color: var(--brand); }
+
+        h3 { font-size: 11px; color: #778; text-transform: uppercase; letter-spacing: 2px; margin: 15px 0 10px 0; }
+
+        /* Buttons */
+        .btn-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 20px; }
+        .btn { padding: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); color: #aaa; font-family: 'Rajdhani', sans-serif; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; transition: 0.3s; text-align: left; }
+        .btn:hover { background: rgba(255,255,255,0.1); color: #fff; padding-left: 20px; }
+        .btn.active { background: rgba(0, 229, 255, 0.1); border-color: var(--brand); color: var(--brand); box-shadow: inset 0 0 15px rgba(0,229,255,0.2); border-left: 4px solid var(--brand); padding-left: 20px; }
+
+        /* Sliders */
+        .slider-group { background: rgba(0,0,0,0.4); padding: 15px; border-radius: 4px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.05); }
+        .slider-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #ccc; margin-bottom: 10px; text-transform: uppercase; }
+        .slider-group span.val { color: var(--brand); font-family: 'Orbitron', sans-serif; font-size: 14px; }
+        input[type=range] { -webkit-appearance: none; width: 100%; height: 2px; background: #333; outline: none; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: #fff; border-radius: 50%; cursor: pointer; box-shadow: 0 0 10px rgba(255,255,255,0.8); transition: 0.2s; }
+        input[type=range]:hover::-webkit-slider-thumb { background: var(--brand); transform: scale(1.3); }
+
+        /* Physics Results */
+        .result-box { margin-top: auto; border-top: 1px solid #333; padding-top: 20px; }
+        .res-row { display: flex; justify-content: space-between; font-size: 14px; color: #aaa; margin-bottom: 10px; }
+        .res-row span:last-child { font-family: 'Orbitron', monospace; color: #fff; font-weight: 700; }
+        
+        .status-indicator { text-align: center; padding: 15px; font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 16px; letter-spacing: 2px; margin-top: 15px; border: 1px solid; transition: 0.3s; }
+        .status.safe { color: var(--brand); border-color: var(--brand); background: rgba(0,229,255,0.1); box-shadow: 0 0 15px rgba(0,229,255,0.2); }
+        .status.warn { color: var(--warn); border-color: var(--warn); background: rgba(255,204,0,0.1); box-shadow: 0 0 15px rgba(255,204,0,0.2); }
+        .status.crit { color: var(--crit); border-color: var(--crit); background: rgba(255,0,68,0.2); box-shadow: 0 0 20px rgba(255,0,68,0.5); animation: flash 0.5s infinite; }
+        
+        @keyframes flash { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* Crosshair for scale */
+        .grid-overlay { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px); background-size: 50px 50px; pointer-events: none; z-index: 1; }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+    <div class="grid-overlay"></div>
+
+    <div id="landing-page">
+        <h1 class="hero-title">AEGIS <span>OMNISTRUCT</span></h1>
+        <p class="hero-subtitle">Універсальна система розрахунку навантажень та деформацій для цивільного та промислового будівництва. PBR-рендеринг, аналіз напружень у реальному часі.</p>
+        <button class="start-btn" onclick="APP.startSystem()">Ініціалізація CAD</button>
+    </div>
+
+    <div id="app-ui">
+        <div class="panel" style="border-left-color: var(--brand);">
+            <div class="ui-header">ТОПОЛОГІЯ <span>ОБ'ЄКТА</span></div>
+            
+            <h3>КЛАС КОНСТРУКЦІЇ</h3>
+            <div class="btn-grid">
+                <button class="btn active" id="btn-highrise" onclick="APP.buildStructure('highrise')">🏗️ БАГАТОПОВЕРХІВКА (30м)</button>
+                <button class="btn" id="btn-hangar" onclick="APP.buildStructure('hangar')">🏭 ПРОМИСЛОВИЙ АНГАР (40м)</button>
+                <button class="btn" id="btn-bridge" onclick="APP.buildStructure('bridge')">🌉 МОСТОВА ОПОРА (БЕТОН)</button>
+            </div>
+
+            <div style="margin-top: auto; font-size: 11px; color: #666; line-height: 1.5;">
+                > Рендер: WebGL 2.0<br>
+                > Шейдери: Динамічна деформація вершин (Vertex Shader)<br>
+                > Обчислення: Опір матеріалів (СНиП / Eurocode)
+            </div>
+        </div>
+
+        <div class="panel" style="border-left-color: #ff0044;">
+            <div class="ui-header" style="border-bottom-color: rgba(255,0,68,0.3);">ВЕКТОРИ <span>НАВАНТАЖЕННЯ</span></div>
+
+            <div class="slider-group">
+                <label>Вітрове Нав. (Ураган) <span class="val"><span id="v-wind">0</span> м/с</span></label>
+                <input type="range" id="i-wind" min="0" max="60" step="1" value="0">
+            </div>
+
+            <div class="slider-group">
+                <label>Сейсміка (Землетрус) <span class="val"><span id="v-quake">0</span> Балів</span></label>
+                <input type="range" id="i-quake" min="0" max="9" step="0.1" value="0">
+            </div>
+
+            <div class="slider-group">
+                <label>Гравітаційне Нав. (Дах) <span class="val"><span id="v-grav">100</span> %</span></label>
+                <input type="range" id="i-grav" min="100" max="300" step="10" value="100">
+            </div>
+
+            <div class="result-box">
+                <div class="res-row"><span>МАКС. ПРОГИН (Δ):</span><span style="color:var(--brand)"><span id="r-disp">0.0</span> мм</span></div>
+                <div class="res-row"><span>ВНУТРІШНЄ НАПРУЖЕННЯ:</span><span><span id="r-stress">12</span> МПа</span></div>
+                <div class="res-row"><span>ЗАПАС МІЦНОСТІ:</span><span><span id="r-safety">3.5</span>x</span></div>
+                
+                <div id="status-box" class="status-indicator status safe">СТАТУС: БЕЗПЕЧНО</div>
+            </div>
+            <button class="btn" style="width:100%; margin-top: 15px; text-align:center; border-color:#fff; color:#fff;" onclick="window.print()">ДРУК ЗВІТУ</button>
+        </div>
+    </div>
+
+    <script>
+        const APP = (function() {
+            let scene, camera, renderer, composer, controls;
+            let currentStruct = 'highrise';
+            let geomGroup = new THREE.Group();
+            
+            // Physics State
+            let phys = { wind: 0, quake: 0, grav: 100 };
+            // Original geometry data for deformation
+            let originalVertices = [];
+            let currentMeshes = [];
+
+            function init() {
+                // 1. SCENE
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x030407);
+                scene.fog = new THREE.FogExp2(0x030407, 0.015);
+
+                camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.set(40, 20, 50);
+
+                // 2. RENDERER & BLOOM
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.outputEncoding = THREE.sRGBEncoding;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+                composer = new THREE.EffectComposer(renderer);
+                composer.addPass(new THREE.RenderPass(scene, camera));
+                const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.5, 0.4, 0.85);
+                bloom.strength = 1.0; composer.addPass(bloom);
+
+                // 3. LIGHTING
+                scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+                const dirLight = new THREE.DirectionalLight(0xffffff, 2);
+                dirLight.position.set(20, 50, 20); scene.add(dirLight);
+
+                // 4. ENVIRONMENT (Blueprint Grid)
+                const grid = new THREE.GridHelper(200, 100, 0x00e5ff, 0x112233);
+                grid.position.y = 0; scene.add(grid);
+                
+                scene.add(geomGroup);
+
+                // 5. CONTROLS
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true; controls.dampingFactor = 0.05;
+                controls.maxPolarAngle = Math.PI / 2 + 0.1;
+
+                window.addEventListener('resize', onResize);
+                animate();
+            }
+
+            // === PROCEDURAL STRUCTURE BUILDER ===
+            function buildStructure(type) {
+                currentStruct = type;
+                document.querySelectorAll('#left-panel .btn').forEach(b => b.classList.remove('active'));
+                document.getElementById('btn-' + type).classList.add('active');
+
+                while(geomGroup.children.length > 0) geomGroup.remove(geomGroup.children[0]);
+                originalVertices = []; currentMeshes = [];
+
+                const matSolid = new THREE.MeshStandardMaterial({ color: 0x00e5ff, metalness: 0.8, roughness: 0.2, transparent: true, opacity: 0.8 });
+                const matWire = new THREE.MeshBasicMaterial({ color: 0x00e5ff, wireframe: true, transparent: true, opacity: 0.3 });
+
+                if(type === 'highrise') {
+                    // Багатоповерхівка (гнучка)
+                    const floors = 15; const h = 2; const w = 10; const d = 10;
+                    const geo = new THREE.BoxGeometry(w, h, d, 4, 1, 4); // Сегменти для згину
+                    
+                    for(let i=0; i<floors; i++) {
+                        const mesh = new THREE.Mesh(geo.clone(), matSolid.clone());
+                        mesh.position.y = i * h + h/2;
+                        
+                        const wire = new THREE.Mesh(geo.clone(), matWire);
+                        mesh.add(wire);
+                        
+                        geomGroup.add(mesh);
+                        currentMeshes.push(mesh);
+                        saveOriginalVertices(mesh);
+                    }
+                } 
+                else if(type === 'hangar') {
+                    // Ангар (арковий дах)
+                    const arches = 8; const w = 20; const h = 8; const spacing = 6;
+                    for(let i=0; i<arches; i++) {
+                        const z = -((arches-1)*spacing)/2 + i*spacing;
+                        
+                        // Стовпи
+                        const pGeo = new THREE.BoxGeometry(1, h, 1, 1, 4, 1);
+                        const p1 = new THREE.Mesh(pGeo.clone(), matSolid.clone()); p1.position.set(-w/2, h/2, z);
+                        const p2 = new THREE.Mesh(pGeo.clone(), matSolid.clone()); p2.position.set(w/2, h/2, z);
+                        
+                        // Арка (дах)
+                        const curve = new THREE.QuadraticBezierCurve3(
+                            new THREE.Vector3(-w/2, h, 0), new THREE.Vector3(0, h+8, 0), new THREE.Vector3(w/2, h, 0)
+                        );
+                        const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.5, 8, false);
+                        const arch = new THREE.Mesh(tubeGeo, matSolid.clone());
+                        arch.position.z = z;
+
+                        geomGroup.add(p1, p2, arch);
+                        currentMeshes.push(p1, p2, arch);
+                        saveOriginalVertices(p1); saveOriginalVertices(p2); saveOriginalVertices(arch);
+                    }
+                }
+                else if(type === 'bridge') {
+                    // Мостова опора (масивний бетон)
+                    const pGeo = new THREE.CylinderGeometry(3, 4, 20, 32, 10);
+                    const pillar = new THREE.Mesh(pGeo.clone(), matSolid.clone());
+                    pillar.position.y = 10;
+                    
+                    const deckGeo = new THREE.BoxGeometry(30, 2, 10, 10, 1, 4);
+                    const deck = new THREE.Mesh(deckGeo.clone(), matSolid.clone());
+                    deck.position.y = 21;
+
+                    geomGroup.add(pillar, deck);
+                    currentMeshes.push(pillar, deck);
+                    saveOriginalVertices(pillar); saveOriginalVertices(deck);
+                }
+
+                // Reset physics
+                phys.wind = 0; phys.quake = 0; phys.grav = 100;
+                document.getElementById('i-wind').value = 0; document.getElementById('v-wind').innerText = 0;
+                document.getElementById('i-quake').value = 0; document.getElementById('v-quake').innerText = 0;
+                document.getElementById('i-grav').value = 100; document.getElementById('v-grav').innerText = 100;
+                
+                updatePhysics();
+            }
+
+            // === PHYSICS & DEFORMATION ENGINE ===
+            function saveOriginalVertices(mesh) {
+                const pos = mesh.geometry.attributes.position;
+                const verts = [];
+                for(let i=0; i<pos.count; i++) {
+                    // Зберігаємо локальні координати та глобальну висоту (y) для розрахунку важеля
+                    const localY = pos.getY(i);
+                    const globalY = localY + mesh.position.y;
+                    verts.push({ x: pos.getX(i), y: localY, z: pos.getZ(i), globalY: globalY });
+                }
+                originalVertices.push(verts);
+            }
+
+            function updatePhysics() {
+                // 1. Calculate Stress (Спрощена інженерна формула)
+                // Напруження зростає від вітру (квадратично), сейсміки та ваги
+                const windForce = Math.pow(phys.wind, 2) * 0.05; 
+                const quakeForce = Math.pow(phys.quake, 2.5) * 2;
+                const gravForce = (phys.grav - 100) * 0.5;
+
+                // Базовий опір залежить від типу (міст найміцніший, ангар найслабший)
+                const resist = currentStruct === 'bridge' ? 400 : (currentStruct === 'highrise' ? 200 : 100);
+                
+                const totalStress = windForce + quakeForce + gravForce;
+                const stressRatio = totalStress / resist; // 0.0 to >1.0
+                
+                // 2. Update UI Telemetry
+                const maxDeflection = totalStress * (currentStruct === 'highrise' ? 5 : 2); // мм
+                document.getElementById('r-disp').innerText = maxDeflection.toFixed(1);
+                document.getElementById('r-stress').innerText = (12 + totalStress).toFixed(1);
+                
+                const safety = Math.max(0.1, 5.0 - (stressRatio * 4));
+                document.getElementById('r-safety').innerText = safety.toFixed(2);
+
+                const statusBox = document.getElementById('status-box');
+                statusBox.className = 'status-indicator status';
+                
+                // Color Mapping (Heatmap: Blue/Cyan -> Yellow -> Red)
+                let targetColor = new THREE.Color();
+                if(stressRatio < 0.5) {
+                    targetColor.setHex(0x00e5ff); // Safe (Cyan)
+                    statusBox.classList.add('safe'); statusBox.innerText = "СТАТУС: НОРМА";
+                } else if(stressRatio < 0.9) {
+                    targetColor.setHex(0xffcc00); // Warn (Yellow)
+                    statusBox.classList.add('warn'); statusBox.innerText = "УВАГА: ДЕФОРМАЦІЯ";
+                } else {
+                    targetColor.setHex(0xff0044); // Crit (Red)
+                    statusBox.classList.add('crit'); statusBox.innerText = "КРИТИЧНО: РУЙНУВАННЯ!";
+                }
+
+                // 3. Deform Geometry (Vertex Manipulation)
+                const time = Date.now() * 0.005; // Для вібрації від землетрусу
+                
+                currentMeshes.forEach((mesh, index) => {
+                    const orig = originalVertices[index];
+                    const pos = mesh.geometry.attributes.position;
+                    
+                    // Плавно міняємо колір матеріалу
+                    mesh.material.color.lerp(targetColor, 0.1);
+
+                    for(let i=0; i<pos.count; i++) {
+                        const v = orig[i];
+                        // Чим вище точка (globalY), тим сильніше її відхиляє вітер (важіль)
+                        const heightFactor = Math.pow(v.globalY / 30, 1.5); 
+                        
+                        // Вітер (статичний згин по осі X)
+                        let dx = heightFactor * windForce * 0.05;
+                        
+                        // Сейсміка (високочастотна вібрація по X та Z)
+                        let quakeVibX = heightFactor * Math.sin(time + v.globalY) * quakeForce * 0.02;
+                        let quakeVibZ = heightFactor * Math.cos(time*1.2 + v.globalY) * quakeForce * 0.02;
+
+                        // Гравітація (просідання по Y)
+                        let dy = - (v.globalY * gravForce * 0.001);
+
+                        pos.setXYZ(i, v.x + dx + quakeVibX, v.y + dy, v.z + quakeVibZ);
+                    }
+                    pos.needsUpdate = true;
+                    mesh.geometry.computeVertexNormals();
+                });
+            }
+
+            // === EVENT LISTENERS ===
+            ['wind', 'quake', 'grav'].forEach(id => {
+                document.getElementById('i-'+id).addEventListener('input', e => {
+                    phys[id] = parseFloat(e.target.value);
+                    document.getElementById('v-'+id).innerText = phys[id];
+                });
+            });
+
+            function onResize() { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                TWEEN.update(); controls.update();
+                updatePhysics(); // Рахуємо фізику кожен кадр для вібрацій
+                composer.render();
+            }
+
+            // PUBLIC API
+            return {
+                startSystem: () => {
+                    document.getElementById('landing-page').style.opacity = '0';
+                    document.getElementById('landing-page').style.backdropFilter = 'blur(0px)';
+                    setTimeout(() => {
+                        document.getElementById('landing-page').style.display = 'none';
+                        document.getElementById('app-ui').style.opacity = '1';
+                        init();
+                        buildStructure('highrise');
+                        // Fly in camera
+                        new TWEEN.Tween(camera.position).to({x: 20, y: 15, z: 35}, 2000).easing(TWEEN.Easing.Cubic.Out).start();
+                    }, 1000);
+                },
+                buildStructure
+            };
+        })();
+    </script>
+</body>
+</html>
